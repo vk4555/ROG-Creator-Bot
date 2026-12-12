@@ -16,45 +16,42 @@ object AiScriptEngine {
         var failTag = "GLOBAL STUDIO"
         val k = apiKey.trim()
         if (k.isNotBlank()) {
-            try {
-                val prompt = "Write a viral 15s Instagram Reel package in Global English for Android gaming app ROG HUB (link: $link). Topic: $topic. Return STRICT JSON only with keys: hook (max 7 words uppercase), lines (array of 4 short uppercase English subtitle lines max 6 words each), en_voice (2 short English spoken sentences), hi_voice (2 short Hindi/Hinglish spoken sentences), caption (English Reels caption), group_post (English community promo with $link)."
-                val content = JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", prompt)))
-                val body = JSONObject().put("contents", JSONArray().put(content)).toString()
-                val endpoint = if (k.startsWith("AQ.")) {
-                    "https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=$k"
-                } else {
-                    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$k"
-                }
-                val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"
-                    setRequestProperty("Content-Type", "application/json")
-                    connectTimeout = 15000
-                    readTimeout = 20000
-                    doOutput = true
-                }
-                conn.outputStream.use { it.write(body.toByteArray()) }
-                val code = conn.responseCode
-                if (code !in 200..299) {
-                    failTag = "API ERR $code"
-                    throw RuntimeException("HTTP $code")
-                }
-                val raw = conn.inputStream.bufferedReader().readText()
-                val text = JSONObject(raw).getJSONArray("candidates").getJSONObject(0)
-                    .getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
-                    .replace("```json", "").replace("```", "").trim()
-                val j = JSONObject(text)
-                val arr = j.getJSONArray("lines")
-                val lines = (0 until arr.length()).map { arr.getString(it) }
-                return GeneratedPromo(
-                    j.getString("hook"),
-                    lines.ifEmpty { listOf("120HZ MONSTER ENGINE ON", "ZERO LAG GAMING") },
-                    j.optString("en_voice", j.getString("hook")),
-                    j.optString("hi_voice", "Ab 4GB aur 6GB RAM phone mein bhi chalao 120 FPS zero lag gaming!"),
-                    j.getString("caption") + tags,
-                    j.getString("group_post"),
-                    "GEMINI AI"
-                )
-            } catch (_: Exception) { }
+            val prompt = "Write a viral 15s Instagram Reel package in Global English for Android gaming app ROG HUB (link: $link). Topic: $topic. Return STRICT JSON only with keys: hook (max 7 words uppercase), lines (array of 4 short uppercase English subtitle lines max 6 words each), en_voice (2 short English spoken sentences), hi_voice (2 short Hindi/Hinglish spoken sentences), caption (English Reels caption), group_post (English community promo with $link)."
+            val body = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt))))).toString()
+            for (m in listOf("gemini-2.5-flash", "gemini-2.0-flash")) {
+                try {
+                    val conn = (URL("https://generativelanguage.googleapis.com/v1beta/models/$m:generateContent?key=$k").openConnection() as HttpURLConnection).apply {
+                        requestMethod = "POST"
+                        setRequestProperty("Content-Type", "application/json")
+                        setRequestProperty("x-goog-api-key", k)
+                        connectTimeout = 15000
+                        readTimeout = 20000
+                        doOutput = true
+                    }
+                    conn.outputStream.use { it.write(body.toByteArray()) }
+                    val code = conn.responseCode
+                    if (code !in 200..299) {
+                        failTag = "API ERR $code"
+                        continue
+                    }
+                    val raw = conn.inputStream.bufferedReader().readText()
+                    val text = JSONObject(raw).getJSONArray("candidates").getJSONObject(0)
+                        .getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text")
+                        .replace("```json", "").replace("```", "").trim()
+                    val j = JSONObject(text)
+                    val arr = j.getJSONArray("lines")
+                    val lines = (0 until arr.length()).map { arr.getString(it) }
+                    return GeneratedPromo(
+                        j.getString("hook"),
+                        lines.ifEmpty { listOf("120HZ MONSTER ENGINE ON", "ZERO LAG GAMING") },
+                        j.optString("en_voice", j.getString("hook")),
+                        j.optString("hi_voice", "Ab 4GB aur 6GB RAM phone mein bhi chalao 120 FPS zero lag gaming!"),
+                        j.getString("caption") + tags,
+                        j.getString("group_post"),
+                        "GEMINI AI"
+                    )
+                } catch (_: Exception) { }
+            }
         }
         return when (topicIdx) {
             1 -> GeneratedPromo("PHONE OVERHEATING IN RANKED?", listOf("42C HEAT = MASSIVE FPS DROP", "40C SMART THERMAL GUARD ON", "AUTO REFRESH + PING STABILIZER", "GET IT: $link"), "Phone overheating and dropping frames mid-fight? Activate ROG HUB 40 degree Thermal Guard for stable 120 FPS gameplay. Link in bio!", "Gaming karte waqt phone garam hoke lag karta hai? Abhi on karo ROG HUB ka 40 degree Thermal Guard aur pao stable FPS. Link bio mein hai!", "Phone overheating during intense matches? Activate ROG HUB's 40C Smart Thermal Guard + Monster Engine for stable frame rates!$tags", "ROG HUB v5.1.1 - ANTI-HEAT & 120Hz BOOSTER\n- 40C Smart Auto Thermal Guard\n- Real-Time FPS, Temp & Ping HUD\n- Free 30-Min VIP PRO Trial\n\nDownload Now:\n$link", failTag)
