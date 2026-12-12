@@ -37,7 +37,7 @@ class MainActivity : Activity() {
         val spin = Spinner(this).apply { background = card("#131A33", "#334155"); adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("Topic 1: 120Hz Lock & Zero Lag", "Topic 2: 40C Thermal Guard", "Topic 3: VIP PRO Rs 99 Offer", "Topic 4: v5.1.1 + 30M VIP Trial")) }
         val langB = btn("LANGUAGE: HINGLISH (TAP FOR PUNJABI)", "#1E293B")
         val genB = btn("GENERATE VIRAL SCRIPT + GROUP POST", "#FF1E42")
-        val scrBox = inp("Hook & Reel Lines", "${lastPromo.hook}\n${lastPromo.scriptLines.joinToString("\n")}", 4)
+        val scrBox = inp("Hook & Reel Lines", lastPromo.hook + "\n" + lastPromo.scriptLines.joinToString("\n"), 4)
         val capBox = inp("Instagram Caption", lastPromo.caption, 3)
         val grpBox = inp("6k+ Group Promo Post", lastPromo.groupPost, 3)
         val cpCap = btn("COPY INSTA CAPTION", "#0284C7"); val cpGrp = btn("COPY 6K GROUP POST", "#10B981")
@@ -65,7 +65,7 @@ class MainActivity : Activity() {
         langB.setOnClickListener { punjabi = !punjabi; langB.text = if (punjabi) "LANGUAGE: PUNJABI (TAP FOR HINGLISH)" else "LANGUAGE: HINGLISH (TAP FOR PUNJABI)" }
         genB.setOnClickListener {
             val k = apiIn.text.toString().trim(); pr.edit().putString("gkey", k).apply(); genB.isEnabled = false; genB.text = "GENERATING..."
-            Thread { val r = AiScriptEngine.generate(k, spin.selectedItemPosition, punjabi); runOnUiThread { lastPromo = r; scrBox.setText("${r.hook}\n${r.scriptLines.joinToString("\n")}"); capBox.setText(r.caption); grpBox.setText(r.groupPost); genB.isEnabled = true; genB.text = "GENERATE (${r.source})" } }.start()
+            Thread { val r = AiScriptEngine.generate(k, spin.selectedItemPosition, punjabi); runOnUiThread { lastPromo = r; scrBox.setText(r.hook + "\n" + r.scriptLines.joinToString("\n")); capBox.setText(r.caption); grpBox.setText(r.groupPost); genB.isEnabled = true; genB.text = "GENERATE (" + r.source + ")" } }.start()
         }
         cpCap.setOnClickListener { copy("Caption", capBox.text.toString()) }; cpGrp.setOnClickListener { copy("Group Post", grpBox.text.toString()) }
         renB.setOnClickListener {
